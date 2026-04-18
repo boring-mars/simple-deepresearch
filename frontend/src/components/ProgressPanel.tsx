@@ -1,4 +1,4 @@
-import { ResearchState } from "../types";
+import type { ResearchState } from "../types";
 
 interface Props {
   state: ResearchState;

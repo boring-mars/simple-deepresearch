@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { ResearchState, ResearchTask, TaskResult } from "../types";
+import type { ResearchState, ResearchTask, TaskResult } from "../types";
 
 const initialState: ResearchState = {
   phase: "idle",
