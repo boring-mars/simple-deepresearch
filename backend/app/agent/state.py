@@ -1,4 +1,5 @@
-from typing import TypedDict
+import operator
+from typing import Annotated, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,6 @@ class TaskResult(TypedDict):
 class AgentState(TypedDict):
     query: str
     tasks: list[ResearchTask]
-    current_task_index: int
-    task_results: list[TaskResult]
+    current_task_index: Annotated[int, operator.add]
+    task_results: Annotated[list[TaskResult], operator.add]
     report: str

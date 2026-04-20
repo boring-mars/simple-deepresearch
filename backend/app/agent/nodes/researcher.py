@@ -45,6 +45,6 @@ async def researcher_node(state: AgentState) -> dict:
     )
 
     return {
-        "task_results": state["task_results"] + [task_result],
-        "current_task_index": idx + 1,
+        "task_results": [task_result],
+        "current_task_index": 1,
     }
