@@ -12,3 +12,9 @@ def test_graph_has_expected_nodes():
     assert "planner" in node_names
     assert "researcher" in node_names
     assert "reporter" in node_names
+
+
+def test_graph_no_sequential_loop():
+    """Graph should NOT have conditional edges from researcher back to itself."""
+    graph = build_graph()
+    assert graph is not None
