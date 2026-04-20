@@ -32,34 +32,27 @@ async def research_stream(query: str) -> AsyncGenerator[dict, None]:
     try:
         yield {"event": "planning", "data": json.dumps({"status": "正在分析问题，拆分子任务..."}, ensure_ascii=False)}
 
-        # Stream graph execution step by step
-        prev_task_count = 0
-        prev_result_count = 0
+        total_tasks = 0
 
-        async for chunk in graph.astream(initial_state, stream_mode="values"):
-            state: AgentState = chunk
-
-            # Tasks were just planned
-            if state["tasks"] and prev_task_count == 0:
-                prev_task_count = len(state["tasks"])
-                tasks_data = [{"title": t["title"], "intent": t["intent"]} for t in state["tasks"]]
+        async for chunk in graph.astream(initial_state, stream_mode="updates"):
+            if "planner" in chunk:
+                tasks = chunk["planner"]["tasks"]
+                total_tasks = len(tasks)
+                tasks_data = [{"title": t["title"], "intent": t["intent"]} for t in tasks]
                 yield {"event": "tasks", "data": json.dumps({"tasks": tasks_data}, ensure_ascii=False)}
 
-            # A new task result arrived
-            if len(state["task_results"]) > prev_result_count:
-                idx = len(state["task_results"]) - 1
-                tr = state["task_results"][idx]
-
-                if idx == prev_result_count:
-                    yield {
-                        "event": "task_start",
-                        "data": json.dumps({
-                            "index": idx,
-                            "total": len(state["tasks"]),
-                            "title": tr["task"]["title"],
-                        }, ensure_ascii=False),
-                    }
-
+            elif "researcher" in chunk:
+                task_results = chunk["researcher"]["task_results"]
+                idx = len(task_results) - 1
+                tr = task_results[idx]
+                yield {
+                    "event": "task_start",
+                    "data": json.dumps({
+                        "index": idx,
+                        "total": total_tasks,
+                        "title": tr["task"]["title"],
+                    }, ensure_ascii=False),
+                }
                 yield {
                     "event": "task_result",
                     "data": json.dumps({
@@ -68,12 +61,10 @@ async def research_stream(query: str) -> AsyncGenerator[dict, None]:
                         "sources": tr["sources"],
                     }, ensure_ascii=False),
                 }
-                prev_result_count = len(state["task_results"])
 
-            # Report is ready
-            if state["report"]:
+            elif "reporter" in chunk:
                 yield {"event": "reporting", "data": json.dumps({"status": "正在生成研究报告..."}, ensure_ascii=False)}
-                yield {"event": "report", "data": json.dumps({"content": state["report"]}, ensure_ascii=False)}
+                yield {"event": "report", "data": json.dumps({"content": chunk["reporter"]["report"]}, ensure_ascii=False)}
 
     except Exception as e:
         yield {"event": "error", "data": json.dumps({"message": str(e)}, ensure_ascii=False)}
