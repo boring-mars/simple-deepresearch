@@ -25,7 +25,7 @@ async def reporter_node(state: AgentState) -> dict:
     results_text = ""
     all_sources: list[str] = []
     for tr in state["task_results"]:
-        results_text += f"### {tr['task']['title']}\n{tr['summary']}\n\n"
+        results_text += f"### {tr['task'].title}\n{tr['summary']}\n\n"
         all_sources.extend(tr["sources"])
 
     # 去重来源

@@ -2,20 +2,20 @@ from app.agent.state import AgentState, ResearchTask, TaskResult
 
 
 def test_research_task_structure():
-    task: ResearchTask = {
-        "title": "AI history",
-        "intent": "Understand origins of AI",
-        "query": "history of artificial intelligence",
-    }
-    assert task["title"] == "AI history"
+    task = ResearchTask(
+        title="AI history",
+        intent="Understand origins of AI",
+        query="history of artificial intelligence",
+    )
+    assert task.title == "AI history"
 
 
 def test_task_result_structure():
-    task: ResearchTask = {
-        "title": "AI history",
-        "intent": "Understand origins",
-        "query": "history of AI",
-    }
+    task = ResearchTask(
+        title="AI history",
+        intent="Understand origins",
+        query="history of AI",
+    )
     result: TaskResult = {
         "task": task,
         "summary": "AI began in the 1950s...",

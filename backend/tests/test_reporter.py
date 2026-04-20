@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.agent.nodes.reporter import reporter_node
-from app.agent.state import AgentState
+from app.agent.state import AgentState, ResearchTask
 
 
 @pytest.mark.asyncio
@@ -14,12 +14,12 @@ async def test_reporter_node_generates_report():
     state: AgentState = {
         "query": "什么是人工智能？",
         "tasks": [
-            {"title": "AI定义", "intent": "了解基本定义", "query": "什么是人工智能 定义"},
+            ResearchTask(title="AI定义", intent="了解基本定义", query="什么是人工智能 定义"),
         ],
         "current_task_index": 1,
         "task_results": [
             {
-                "task": {"title": "AI定义", "intent": "了解基本定义", "query": "什么是人工智能 定义"},
+                "task": ResearchTask(title="AI定义", intent="了解基本定义", query="什么是人工智能 定义"),
                 "summary": "人工智能是计算机科学的一个分支...",
                 "sources": ["https://example.com/ai"],
             }

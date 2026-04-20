@@ -38,7 +38,7 @@ async def research_stream(query: str) -> AsyncGenerator[dict, None]:
             if "planner" in chunk:
                 tasks = chunk["planner"]["tasks"]
                 total_tasks = len(tasks)
-                tasks_data = [{"title": t["title"], "intent": t["intent"]} for t in tasks]
+                tasks_data = [{"title": t.title, "intent": t.intent} for t in tasks]
                 yield {"event": "tasks", "data": json.dumps({"tasks": tasks_data}, ensure_ascii=False)}
 
             elif "researcher" in chunk:
@@ -50,7 +50,7 @@ async def research_stream(query: str) -> AsyncGenerator[dict, None]:
                     "data": json.dumps({
                         "index": idx,
                         "total": total_tasks,
-                        "title": tr["task"]["title"],
+                        "title": tr["task"].title,
                     }, ensure_ascii=False),
                 }
                 yield {

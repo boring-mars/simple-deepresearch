@@ -21,7 +21,7 @@ async def researcher_node(state: AgentState) -> dict:
     task = state["tasks"][idx]
 
     # 搜索
-    results = await search.search(task["query"])
+    results = await search.search(task.query)
 
     # 构建搜索结果文本
     search_text = "\n\n".join(
@@ -32,7 +32,7 @@ async def researcher_node(state: AgentState) -> dict:
     messages = [
         SystemMessage(content=SUMMARIZER_SYSTEM_PROMPT),
         HumanMessage(
-            content=f"研究意图：{task['intent']}\n\n搜索结果：\n{search_text}"
+            content=f"研究意图：{task.intent}\n\n搜索结果：\n{search_text}"
         ),
     ]
     response = await llm.ainvoke(messages)
