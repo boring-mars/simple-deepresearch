@@ -14,11 +14,12 @@ class TaskResult(TypedDict):
     task: ResearchTask
     summary: str
     sources: list[str]
+    task_index: int
 
 
 class AgentState(TypedDict):
     query: str
     tasks: list[ResearchTask]
-    current_task_index: Annotated[int, operator.add]
+    task_index: int
     task_results: Annotated[list[TaskResult], operator.add]
     report: str

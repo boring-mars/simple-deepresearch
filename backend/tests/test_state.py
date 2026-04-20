@@ -20,18 +20,20 @@ def test_task_result_structure():
         "task": task,
         "summary": "AI began in the 1950s...",
         "sources": ["https://example.com/ai"],
+        "task_index": 0,
     }
     assert result["summary"].startswith("AI began")
-    assert len(result["sources"]) == 1
+    assert result["sources"] == ["https://example.com/ai"]
+    assert result["task_index"] == 0
 
 
-def test_agent_state_defaults():
+def test_agent_state_has_task_index():
     state: AgentState = {
         "query": "What is AI?",
         "tasks": [],
-        "current_task_index": 0,
+        "task_index": 0,
         "task_results": [],
         "report": "",
     }
     assert state["query"] == "What is AI?"
-    assert state["tasks"] == []
+    assert state["task_index"] == 0
