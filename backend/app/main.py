@@ -30,41 +30,58 @@ async def research_stream(query: str) -> AsyncGenerator[dict, None]:
     }
 
     try:
-        yield {"event": "planning", "data": json.dumps({"status": "正在分析问题，拆分子任务..."}, ensure_ascii=False)}
-
         total_tasks = 0
+        current_idx = 0
 
-        async for chunk in graph.astream(initial_state, stream_mode="updates"):
-            if "planner" in chunk:
-                tasks = chunk["planner"]["tasks"]
+        async for event in graph.astream_events(initial_state, version="v2"):
+            kind = event["event"]
+            name = event.get("name", "")
+
+            # planner 开始 → 发送 planning 状态
+            if kind == "on_chain_start" and name == "planner":
+                yield {"event": "planning", "data": json.dumps({"status": "正在分析问题，拆分子任务..."}, ensure_ascii=False)}
+
+            # planner 完成 → 发送任务列表
+            elif kind == "on_chain_end" and name == "planner":
+                tasks = event["data"]["output"]["tasks"]
                 total_tasks = len(tasks)
                 tasks_data = [{"title": t.title, "intent": t.intent} for t in tasks]
                 yield {"event": "tasks", "data": json.dumps({"tasks": tasks_data}, ensure_ascii=False)}
 
-            elif "researcher" in chunk:
-                task_results = chunk["researcher"]["task_results"]
-                idx = len(task_results) - 1
-                tr = task_results[idx]
+            # researcher 开始 → 发送 task_start
+            elif kind == "on_chain_start" and name == "researcher":
+                state = event["data"]["input"]
+                current_idx = state["current_task_index"]
+                task = state["tasks"][current_idx]
                 yield {
                     "event": "task_start",
                     "data": json.dumps({
-                        "index": idx,
+                        "index": current_idx,
                         "total": total_tasks,
-                        "title": tr["task"].title,
+                        "title": task.title,
                     }, ensure_ascii=False),
                 }
+
+            # researcher 完成 → 发送 task_result
+            elif kind == "on_chain_end" and name == "researcher":
+                output = event["data"]["output"]
+                tr = output["task_results"][-1]
                 yield {
                     "event": "task_result",
                     "data": json.dumps({
-                        "index": idx,
+                        "index": current_idx,
                         "summary": tr["summary"],
                         "sources": tr["sources"],
                     }, ensure_ascii=False),
                 }
 
-            elif "reporter" in chunk:
+            # reporter 开始 → 发送 reporting 状态
+            elif kind == "on_chain_start" and name == "reporter":
                 yield {"event": "reporting", "data": json.dumps({"status": "正在生成研究报告..."}, ensure_ascii=False)}
-                yield {"event": "report", "data": json.dumps({"content": chunk["reporter"]["report"]}, ensure_ascii=False)}
+
+            # reporter 完成 → 发送报告
+            elif kind == "on_chain_end" and name == "reporter":
+                yield {"event": "report", "data": json.dumps({"content": event["data"]["output"]["report"]}, ensure_ascii=False)}
 
     except Exception as e:
         yield {"event": "error", "data": json.dumps({"message": str(e)}, ensure_ascii=False)}
