@@ -108,6 +108,9 @@ export function useResearch() {
   }, []);
 
   const reset = useCallback(() => {
+    if (rafId.current) cancelAnimationFrame(rafId.current);
+    rafId.current = 0;
+    pendingTokens.current.clear();
     setState(initialState);
   }, []);
 

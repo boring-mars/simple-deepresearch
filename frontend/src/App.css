@@ -86,22 +86,6 @@ h1 {
   gap: 0.5rem;
 }
 
-.task-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #666;
-}
-
-.task-item.done {
-  color: #2d8a4e;
-}
-
-.task-item.current {
-  color: #4a90d9;
-  font-weight: 500;
-}
-
 .task-status {
   width: 1.2rem;
   text-align: center;
