@@ -1,6 +1,9 @@
 export interface ResearchTask {
   title: string;
   intent: string;
+  status: "pending" | "searching" | "summarizing" | "done";
+  searchResults?: { title: string; url: string }[];
+  streamingContent?: string;
 }
 
 export interface TaskResult {
@@ -9,13 +12,20 @@ export interface TaskResult {
   sources: string[];
 }
 
-export type ResearchPhase = "idle" | "planning" | "researching" | "reporting" | "done" | "error";
+export type ResearchPhase =
+  | "idle"
+  | "planning"
+  | "researching"
+  | "reporting"
+  | "done"
+  | "error";
 
 export interface ResearchState {
   phase: ResearchPhase;
   tasks: ResearchTask[];
   results: TaskResult[];
-  currentTaskIndex: number;
   report: string;
+  streamingReport: string;
+  planningContent: string;
   error: string;
 }

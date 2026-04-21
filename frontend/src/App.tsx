@@ -18,7 +18,7 @@ function App() {
         </button>
       )}
       <ProgressPanel state={state} />
-      <ReportView content={state.report} />
+      <ReportView content={state.report} streamingContent={state.streamingReport} />
     </div>
   );
 }
