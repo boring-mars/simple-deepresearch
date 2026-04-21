@@ -1,4 +1,5 @@
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface Props {
   content: string;
@@ -11,7 +12,7 @@ export function ReportView({ content, streamingContent }: Props) {
 
   return (
     <div className="report-view">
-      <ReactMarkdown>{displayContent}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{displayContent}</ReactMarkdown>
       {streamingContent && !content && <span className="cursor-blink">▊</span>}
     </div>
   );

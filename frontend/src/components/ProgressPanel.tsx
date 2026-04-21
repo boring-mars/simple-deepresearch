@@ -1,4 +1,6 @@
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import type { ResearchState, ResearchTask } from "../types";
 
 interface Props {
@@ -80,7 +82,12 @@ function TaskCard({ task, index }: { task: ResearchTask; index: number }) {
 
       {showDetails && task.streamingContent && (
         <div className="task-details">
-          <div className="task-streaming">{task.streamingContent}</div>
+          <div className="task-streaming">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {task.streamingContent}
+            </ReactMarkdown>
+            {isActive && <span className="cursor-blink">▊</span>}
+          </div>
         </div>
       )}
     </div>
