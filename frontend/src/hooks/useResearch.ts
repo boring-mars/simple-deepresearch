@@ -187,7 +187,7 @@ function handleEvent(
         const tasks = [...s.tasks];
         const idx = data.index as number;
         if (idx < tasks.length) {
-          tasks[idx] = { ...tasks[idx], status: "done", streamingContent: undefined };
+          tasks[idx] = { ...tasks[idx], status: "done", streamingContent: data.summary as string };
         }
         return {
           ...s,
