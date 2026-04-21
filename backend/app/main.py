@@ -24,67 +24,153 @@ async def research_stream(query: str) -> AsyncGenerator[dict, None]:
     initial_state: AgentState = {
         "query": query,
         "tasks": [],
-        "current_task_index": 0,
+        "task_index": 0,
         "task_results": [],
         "report": "",
     }
 
-    try:
-        total_tasks = 0
-        current_idx = 0
+    # Track researcher run_id -> task_index mapping
+    researcher_runs: dict[str, int] = {}
 
+    try:
         async for event in graph.astream_events(initial_state, version="v2"):
             kind = event["event"]
             name = event.get("name", "")
+            metadata = event.get("metadata", {})
+            node_name = metadata.get("langgraph_node", "")
 
-            # planner 开始 → 发送 planning 状态
+            # Planner start
             if kind == "on_chain_start" and name == "planner":
-                yield {"event": "planning", "data": json.dumps({"status": "正在分析问题，拆分子任务..."}, ensure_ascii=False)}
-
-            # planner 完成 → 发送任务列表
-            elif kind == "on_chain_end" and name == "planner":
-                tasks = event["data"]["output"]["tasks"]
-                total_tasks = len(tasks)
-                tasks_data = [{"title": t.title, "intent": t.intent} for t in tasks]
-                yield {"event": "tasks", "data": json.dumps({"tasks": tasks_data}, ensure_ascii=False)}
-
-            # researcher 开始 → 发送 task_start
-            elif kind == "on_chain_start" and name == "researcher":
-                state = event["data"]["input"]
-                current_idx = state["current_task_index"]
-                task = state["tasks"][current_idx]
                 yield {
-                    "event": "task_start",
-                    "data": json.dumps({
-                        "index": current_idx,
-                        "total": total_tasks,
-                        "title": task.title,
-                    }, ensure_ascii=False),
+                    "event": "planning",
+                    "data": json.dumps(
+                        {"status": "正在分析问题，拆分子任务..."},
+                        ensure_ascii=False,
+                    ),
                 }
 
-            # researcher 完成 → 发送 task_result
+            # Planner LLM token stream (analysis phase)
+            elif kind == "on_chat_model_stream" and node_name == "planner":
+                chunk = event["data"]["chunk"]
+                content = chunk.content if hasattr(chunk, "content") else ""
+                if content:
+                    yield {
+                        "event": "planning_token",
+                        "data": json.dumps({"token": content}, ensure_ascii=False),
+                    }
+
+            # Planner end -> emit task list
+            elif kind == "on_chain_end" and name == "planner":
+                output = event["data"]["output"]
+                if "tasks" in output and output["tasks"]:
+                    tasks = output["tasks"]
+                    tasks_data = [
+                        {"title": t.title, "intent": t.intent} for t in tasks
+                    ]
+                    yield {
+                        "event": "tasks",
+                        "data": json.dumps(
+                            {"tasks": tasks_data}, ensure_ascii=False
+                        ),
+                    }
+
+            # Researcher start -> track run_id and emit task_start
+            elif kind == "on_chain_start" and name == "researcher":
+                run_id = event["run_id"]
+                input_data = event["data"].get("input", {})
+                task_index = input_data.get("task_index", -1)
+                researcher_runs[run_id] = task_index
+                if task_index >= 0:
+                    task = input_data["tasks"][task_index]
+                    yield {
+                        "event": "task_start",
+                        "data": json.dumps(
+                            {"index": task_index, "title": task.title},
+                            ensure_ascii=False,
+                        ),
+                    }
+
+            # Custom event: search results
+            elif kind == "on_custom_event" and name == "search_results":
+                yield {
+                    "event": "search_results",
+                    "data": json.dumps(event["data"], ensure_ascii=False),
+                }
+
+            # Researcher LLM token stream
+            elif kind == "on_chat_model_stream" and node_name == "researcher":
+                chunk = event["data"]["chunk"]
+                content = chunk.content if hasattr(chunk, "content") else ""
+                if content:
+                    # Find task_index via parent_ids
+                    task_index = -1
+                    for pid in event.get("parent_ids", []):
+                        if pid in researcher_runs:
+                            task_index = researcher_runs[pid]
+                            break
+                    if task_index >= 0:
+                        yield {
+                            "event": "task_token",
+                            "data": json.dumps(
+                                {"index": task_index, "token": content},
+                                ensure_ascii=False,
+                            ),
+                        }
+
+            # Researcher end -> emit task_result
             elif kind == "on_chain_end" and name == "researcher":
                 output = event["data"]["output"]
-                tr = output["task_results"][-1]
+                if "task_results" in output and output["task_results"]:
+                    tr = output["task_results"][-1]
+                    yield {
+                        "event": "task_result",
+                        "data": json.dumps(
+                            {
+                                "index": tr["task_index"],
+                                "summary": tr["summary"],
+                                "sources": tr["sources"],
+                            },
+                            ensure_ascii=False,
+                        ),
+                    }
+
+            # Reporter start
+            elif kind == "on_chain_start" and name == "reporter":
                 yield {
-                    "event": "task_result",
-                    "data": json.dumps({
-                        "index": current_idx,
-                        "summary": tr["summary"],
-                        "sources": tr["sources"],
-                    }, ensure_ascii=False),
+                    "event": "reporting",
+                    "data": json.dumps(
+                        {"status": "正在生成研究报告..."}, ensure_ascii=False
+                    ),
                 }
 
-            # reporter 开始 → 发送 reporting 状态
-            elif kind == "on_chain_start" and name == "reporter":
-                yield {"event": "reporting", "data": json.dumps({"status": "正在生成研究报告..."}, ensure_ascii=False)}
+            # Reporter LLM token stream
+            elif kind == "on_chat_model_stream" and node_name == "reporter":
+                chunk = event["data"]["chunk"]
+                content = chunk.content if hasattr(chunk, "content") else ""
+                if content:
+                    yield {
+                        "event": "report_token",
+                        "data": json.dumps(
+                            {"token": content}, ensure_ascii=False
+                        ),
+                    }
 
-            # reporter 完成 → 发送报告
+            # Reporter end -> emit full report
             elif kind == "on_chain_end" and name == "reporter":
-                yield {"event": "report", "data": json.dumps({"content": event["data"]["output"]["report"]}, ensure_ascii=False)}
+                output = event["data"]["output"]
+                if "report" in output:
+                    yield {
+                        "event": "report",
+                        "data": json.dumps(
+                            {"content": output["report"]}, ensure_ascii=False
+                        ),
+                    }
 
     except Exception as e:
-        yield {"event": "error", "data": json.dumps({"message": str(e)}, ensure_ascii=False)}
+        yield {
+            "event": "error",
+            "data": json.dumps({"message": str(e)}, ensure_ascii=False),
+        }
 
 
 @app.post("/api/research")
