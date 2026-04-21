@@ -21,14 +21,14 @@ REPORTER_SYSTEM_PROMPT = """你是一个研究报告撰写专家。根据多个�
 async def reporter_node(state: AgentState) -> dict:
     llm = get_llm()
 
-    # 构建研究结果摘要
+    # Build research results summary
     results_text = ""
     all_sources: list[str] = []
     for tr in state["task_results"]:
         results_text += f"### {tr['task'].title}\n{tr['summary']}\n\n"
         all_sources.extend(tr["sources"])
 
-    # 去重来源
+    # Deduplicate sources
     unique_sources = list(dict.fromkeys(all_sources))
     sources_text = "\n".join(f"- {url}" for url in unique_sources)
 
@@ -42,5 +42,10 @@ async def reporter_node(state: AgentState) -> dict:
             )
         ),
     ]
-    response = await llm.ainvoke(messages)
-    return {"report": response.content}
+
+    # Stream report generation (tokens captured by astream_events)
+    full_content = ""
+    async for chunk in llm.astream(messages):
+        full_content += chunk.content
+
+    return {"report": full_content}

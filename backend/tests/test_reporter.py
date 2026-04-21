@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -8,27 +8,35 @@ from app.agent.state import AgentState, ResearchTask
 
 @pytest.mark.asyncio
 async def test_reporter_node_generates_report():
-    mock_llm_response = AsyncMock()
-    mock_llm_response.content = "# 人工智能研究报告\n\n## 概述\n\nAI是..."
+    mock_chunk_1 = MagicMock()
+    mock_chunk_1.content = "# 研究报告\n\n"
+    mock_chunk_2 = MagicMock()
+    mock_chunk_2.content = "人工智能是..."
+
+    async def mock_astream(*args, **kwargs):
+        yield mock_chunk_1
+        yield mock_chunk_2
 
     state: AgentState = {
         "query": "什么是人工智能？",
         "tasks": [
-            ResearchTask(title="AI定义", intent="了解基本定义", query="什么是人工智能 定义"),
+            ResearchTask(title="AI定义", intent="了解定义", query="什么是AI"),
         ],
-        "current_task_index": 1,
+        "task_index": 0,
         "task_results": [
             {
-                "task": ResearchTask(title="AI定义", intent="了解基本定义", query="什么是人工智能 定义"),
-                "summary": "人工智能是计算机科学的一个分支...",
+                "task": ResearchTask(title="AI定义", intent="了解定义", query="什么是AI"),
+                "summary": "AI是人工智能的缩写。",
                 "sources": ["https://example.com/ai"],
+                "task_index": 0,
             }
         ],
         "report": "",
     }
 
     with patch("app.agent.nodes.reporter.get_llm") as mock_llm:
-        mock_llm.return_value.ainvoke = AsyncMock(return_value=mock_llm_response)
+        mock_llm.return_value.astream = mock_astream
+
         result = await reporter_node(state)
         assert "report" in result
-        assert "人工智能" in result["report"]
+        assert result["report"] == "# 研究报告\n\n人工智能是..."
