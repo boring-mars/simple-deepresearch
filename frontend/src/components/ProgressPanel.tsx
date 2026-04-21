@@ -62,27 +62,25 @@ function TaskCard({ task, index }: { task: ResearchTask; index: number }) {
         )}
       </div>
 
-      {showDetails && (
-        <div className="task-details">
-          {task.searchResults && task.searchResults.length > 0 && (
-            <div className="task-sources">
-              {task.searchResults.map((source, i) => (
-                <a
-                  key={i}
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="source-link"
-                >
-                  {source.title}
-                </a>
-              ))}
-            </div>
-          )}
+      {task.searchResults && task.searchResults.length > 0 && (
+        <div className="task-sources">
+          {task.searchResults.map((source, i) => (
+            <a
+              key={i}
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="source-link"
+            >
+              {source.title}
+            </a>
+          ))}
+        </div>
+      )}
 
-          {task.streamingContent && (
-            <div className="task-streaming">{task.streamingContent}</div>
-          )}
+      {showDetails && task.streamingContent && (
+        <div className="task-details">
+          <div className="task-streaming">{task.streamingContent}</div>
         </div>
       )}
     </div>

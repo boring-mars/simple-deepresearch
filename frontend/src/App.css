@@ -154,8 +154,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
-  margin-bottom: 8px;
+  padding: 4px 12px 8px;
 }
 
 .source-link {
