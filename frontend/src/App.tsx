@@ -11,6 +11,7 @@ function App() {
   return (
     <div className="app">
       <h1>Deep Research</h1>
+      <p className="subtitle">AI-powered deep research, one question at a time</p>
       <SearchInput onSubmit={startResearch} disabled={isRunning} />
       {state.phase === "done" && (
         <button className="reset-button" onClick={reset}>

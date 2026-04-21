@@ -4,7 +4,75 @@
   box-sizing: border-box;
 }
 
+:root {
+  --bg-base: #f0f0ff;
+  --bg-warm: #f8f7ff;
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-hover: rgba(255, 255, 255, 0.85);
+  --border: rgba(130, 120, 200, 0.12);
+  --border-active: rgba(99, 102, 241, 0.35);
+  --text-primary: #1e1b3a;
+  --text-secondary: #4a4570;
+  --text-muted: #8884a8;
+  --accent-indigo: #6366f1;
+  --accent-violet: #8b5cf6;
+  --accent-blue: #3b82f6;
+  --accent-cyan: #0ea5e9;
+  --accent-green: #10b981;
+  --accent-red: #ef4444;
+  --glow-indigo: rgba(99, 102, 241, 0.12);
+  --glow-violet: rgba(139, 92, 246, 0.10);
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
 body {
-  background: #ffffff;
+  background: var(--bg-base);
   min-height: 100vh;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Soft gradient background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 0%, rgba(99, 102, 241, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 90% 20%, rgba(139, 92, 246, 0.10) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 40% at 30% 60%, rgba(167, 139, 250, 0.06) 0%, transparent 45%);
+  z-index: -2;
+  animation: bgShift 25s ease-in-out infinite alternate;
+}
+
+@keyframes bgShift {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(10deg); }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.35);
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.18);
+  color: #1e1b3a;
 }
